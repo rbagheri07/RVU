@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RVU Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #0a0f1e;
+    color: #e2e8f0;
+    font-family: 'DM Mono', 'Courier New', monospace;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0a0f1e; }
+  ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 2px; }
+
+  /* Header */
+  #header {
+    background: linear-gradient(135deg, #0d1b2a 0%, #0a0f1e 100%);
+    border-bottom: 1px solid #1e293b;
+    padding: 20px 24px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  #header-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: #4ade80; letter-spacing: -0.5px; }
+  #header-sub { font-size: 11px; color: #64748b; letter-spacing: 2px; margin-top: 2px; }
+  #tab-bar { display: flex; gap: 8px; }
+  .tab-btn {
+    padding: 8px 18px; border-radius: 6px; font-size: 11px;
+    font-family: 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.2s; background: transparent;
+    color: #64748b; border: 1px solid #1e293b;
+  }
+  .tab-btn.active { background: #4ade80; color: #0a0f1e; border-color: #4ade80; font-weight: 500; }
+
+  /* Content */
+  #content { padding: 20px 24px; }
+
+  /* Day selector */
+  #day-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .day-btn {
+    padding: 10px 16px; border-radius: 8px; background: #111827;
+    color: #374151; border: 1px solid #1e293b;
+    font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 300;
+    cursor: pointer; transition: all 0.15s ease; text-align: center;
+  }
+  .day-btn:hover { transform: translateY(-1px); }
+  .day-btn.active { background: #4ade80; color: #0a0f1e; border-color: #4ade80; font-weight: 500; }
+  .day-btn.has-data { color: #94a3b8; border-color: #2d3748; }
+  .day-btn-label { font-size: 12px; }
+  .day-btn-rvu { font-size: 10px; margin-top: 2px; opacity: 0.8; }
+
+  /* Banner */
+  #day-banner {
+    background: linear-gradient(135deg, #0d2818 0%, #0f1f10 100%);
+    border: 1px solid #166534; border-radius: 10px; padding: 14px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; box-shadow: 0 0 20px rgba(74,222,128,0.15);
+  }
+  #banner-day { font-size: 11px; color: #4ade80; letter-spacing: 2px; }
+  #banner-rvu { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: #4ade80; line-height: 1; }
+  #banner-label { font-size: 10px; color: #166534; margin-top: 2px; }
+  #banner-week-label { font-size: 11px; color: #64748b; letter-spacing: 1px; }
+  #banner-week-rvu { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; color: #94a3b8; }
+
+  /* Categories */
+  .cat-section { margin-bottom: 16px; }
+  .cat-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; margin-bottom: 4px;
+    font-size: 10px; letter-spacing: 2px; font-weight: 500;
+  }
+  .proc-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 8px; border-radius: 6px; transition: background 0.12s;
+  }
+  .proc-row:hover { background: rgba(255,255,255,0.04); }
+  .proc-row.has-count { background: rgba(255,255,255,0.03); }
+  .proc-name { font-size: 13px; color: #475569; }
+  .proc-name.active { color: #e2e8f0; }
+  .proc-rvu-each { font-size: 10px; color: #334155; margin-left: 8px; }
+  .proc-controls { display: flex; align-items: center; gap: 8px; }
+  .proc-total { font-size: 11px; min-width: 52px; text-align: right; }
+  .spin-wrap { display: flex; align-items: center; gap: 4px; }
+  .spin-btn {
+    width: 24px; height: 24px; border-radius: 4px; background: #1e293b;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer; user-select: none;
+    transition: all 0.1s; border: none; color: #94a3b8;
+  }
+  .spin-btn.plus { color: #4ade80; }
+  .spin-btn:hover { transform: scale(1.15); }
+  .spin-btn:active { transform: scale(0.95); }
+  .count-input {
+    width: 36px; text-align: center; border-radius: 4px;
+    font-size: 13px; padding: 3px 0; font-family: 'DM Mono', monospace;
+    background: transparent; border: 1px solid #1e293b; color: #475569;
+  }
+  .count-input.has-val { background: #111827; border-color: #2d3748; color: #e2e8f0; }
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  /* Weekly view */
+  #week-hero {
+    background: linear-gradient(135deg, #0d2818 0%, #0f1f10 100%);
+    border: 1px solid #166534; border-radius: 10px; padding: 20px 24px;
+    margin-bottom: 20px; box-shadow: 0 0 20px rgba(74,222,128,0.15);
+  }
+  #week-hero-label { font-size: 11px; color: #4ade80; letter-spacing: 2px; margin-bottom: 4px; }
+  #week-hero-rvu { font-family: 'Syne', sans-serif; font-size: 48px; font-weight: 800; color: #4ade80; line-height: 1; }
+  #week-hero-sub { font-size: 11px; color: #166534; margin-top: 4px; }
+
+  .section-label { font-size: 10px; color: #64748b; letter-spacing: 2px; margin-bottom: 10px; }
+  #day-bars { margin-bottom: 24px; }
+  .day-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .day-bar-label { width: 28px; font-size: 10px; color: #64748b; }
+  .day-bar-track { flex: 1; height: 8px; background: #111827; border-radius: 4px; overflow: hidden; }
+  .day-bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #22d3ee); border-radius: 4px; transition: width 0.4s ease; }
+  .day-bar-val { width: 48px; text-align: right; font-size: 12px; color: #374151; }
+  .day-bar-val.has-data { color: #94a3b8; }
+
+  .week-proc-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-radius: 6px; margin-bottom: 4px;
+    background: #0d1117; border: 1px solid #1e293b;
+  }
+  .week-proc-name { font-size: 13px; color: #e2e8f0; }
+  .week-proc-count { font-size: 10px; color: #475569; margin-left: 8px; }
+  .week-proc-rvu { font-size: 13px; }
+  .week-proc-unit { font-size: 9px; color: #334155; }
+
+  #empty-msg { text-align: center; padding: 40px 0; color: #334155; font-size: 13px; }
+
+  /* Reset button */
+  #reset-btn {
+    margin-top: 24px; padding: 10px 20px; border-radius: 6px;
+    background: transparent; border: 1px solid #1e293b; color: #475569;
+    font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1px;
+    cursor: pointer; transition: all 0.2s; display: block; width: 100%;
+    text-transform: uppercase;
+  }
+  #reset-btn:hover { border-color: #f43f5e; color: #f43f5e; }
+
+  /* Save indicator */
+  #save-indicator {
+    position: fixed; bottom: 16px; right: 16px;
+    background: #0d2818; border: 1px solid #166534; border-radius: 6px;
+    padding: 6px 12px; font-size: 10px; color: #4ade80; letter-spacing: 1px;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  #save-indicator.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <div id="header-title">RVU TRACKER</div>
+    <div id="header-sub">WEEKLY PRODUCTIVITY</div>
+  </div>
+  <div id="tab-bar">
+    <button class="tab-btn active" onclick="setView('entry')" id="tab-entry">Daily Entry</button>
+    <button class="tab-btn" onclick="setView('weekly')" id="tab-weekly">Weekly Summary</button>
+  </div>
+</div>
+
+<div id="content"></div>
+<div id="save-indicator">SAVED</div>
+
+<script>
+const PROCEDURES = [
+  { name: "C-scope",        rvu: 3.26, category: "Colonoscopy" },
+  { name: "C-scope Bx",     rvu: 3.56, category: "Colonoscopy" },
+  { name: "C-scope Snare",  rvu: 4.57, category: "Colonoscopy" },
+  { name: "C-scope EMR",    rvu: 6.04, category: "Colonoscopy" },
+  { name: "C-scope Inject", rvu: 3.56, category: "Colonoscopy" },
+  { name: "EGD",            rvu: 2.09, category: "EGD" },
+  { name: "EGD Bx",         rvu: 2.39, category: "EGD" },
+  { name: "EGD Snare",      rvu: 2.91, category: "EGD" },
+  { name: "EGD Balloon",    rvu: 2.67, category: "EGD" },
+  { name: "EGD Savary",     rvu: 2.91, category: "EGD" },
+  { name: "Follow up 2",    rvu: 0.7,  category: "Office" },
+  { name: "Follow up 3",    rvu: 1.3,  category: "Office" },
+  { name: "Follow up 4",    rvu: 1.92, category: "Office" },
+  { name: "Follow up 5",    rvu: 2.8,  category: "Office" },
+  { name: "New 3",          rvu: 1.6,  category: "Office" },
+  { name: "New 4",          rvu: 2.6,  category: "Office" },
+  { name: "New 5",          rvu: 3.5,  category: "Office" },
+  { name: "Banding",        rvu: 2.36, category: "Office" },
+  { name: "Anoscopy",       rvu: 0.55, category: "Office" },
+  { name: "Flexsig",        rvu: 0.84, category: "Misc" },
+  { name: "Flexsig Bx",     rvu: 1.14, category: "Misc" },
+  { name: "Flexsig Snare",  rvu: 2.05, category: "Misc" },
+  { name: "Capsule",        rvu: 2.24, category: "Misc" },
+  { name: "Enteroscopy",    rvu: 2.49, category: "Misc" },
+  { name: "Push Bx",        rvu: 2.77, category: "Misc" },
+];
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const CATEGORIES = ["Colonoscopy", "EGD", "Office", "Misc"];
+const CAT_COLORS = { Colonoscopy: "#f97316", EGD: "#f43f5e", Office: "#4ade80", Misc: "#a78bfa" };
+
+// --- State ---
+let activeDay = "Monday";
+let currentView = "entry";
+
+function emptyWeek() {
+  const w = {};
+  DAYS.forEach(d => { w[d] = {}; PROCEDURES.forEach(p => { w[d][p.name] = 0; }); });
+  return w;
+}
+
+function loadCounts() {
+  try {
+    const raw = localStorage.getItem("rvu_counts");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Make sure all procedures exist (in case new ones added)
+      DAYS.forEach(d => {
+        if (!parsed[d]) parsed[d] = {};
+        PROCEDURES.forEach(p => { if (parsed[d][p.name] === undefined) parsed[d][p.name] = 0; });
+      });
+      return parsed;
+    }
+  } catch(e) {}
+  return emptyWeek();
+}
+
+let counts = loadCounts();
+
+function saveCounts() {
+  localStorage.setItem("rvu_counts", JSON.stringify(counts));
+  const el = document.getElementById("save-indicator");
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1200);
+}
+
+// --- RVU calculations ---
+function dayRVU(day) {
+  return PROCEDURES.reduce((sum, p) => sum + (counts[day][p.name] || 0) * p.rvu, 0);
+}
+function weekRVU() {
+  return DAYS.reduce((sum, d) => sum + dayRVU(d), 0);
+}
+
+// --- Render ---
+function setView(v) {
+  currentView = v;
+  document.getElementById("tab-entry").classList.toggle("active", v === "entry");
+  document.getElementById("tab-weekly").classList.toggle("active", v === "weekly");
+  render();
+}
+
+function render() {
+  if (currentView === "entry") renderEntry();
+  else renderWeekly();
+}
+
+function renderEntry() {
+  const totalDay = dayRVU(activeDay);
+  const totalWeek = weekRVU();
+
+  let html = `<div id="day-bar">`;
+  DAYS.forEach(d => {
+    const rvu = dayRVU(d);
+    const isActive = d === activeDay;
+    const cls = isActive ? "day-btn active" : (rvu > 0 ? "day-btn has-data" : "day-btn");
+    html += `<button class="${cls}" onclick="selectDay('${d}')">
+      <div class="day-btn-label">${d.slice(0,3).toUpperCase()}</div>
+      <div class="day-btn-rvu">${rvu > 0 ? rvu.toFixed(1) : "—"}</div>
+    </button>`;
+  });
+  html += `</div>`;
+
+  html += `<div id="day-banner">
+    <div>
+      <div id="banner-day">${activeDay.toUpperCase()}</div>
+      <div id="banner-rvu">${totalDay.toFixed(2)}</div>
+      <div id="banner-label">RVUs today</div>
+    </div>
+    <div style="text-align:right">
+      <div id="banner-week-label">WEEK TOTAL</div>
+      <div id="banner-week-rvu">${totalWeek.toFixed(2)}</div>
+    </div>
+  </div>`;
+
+  CATEGORIES.forEach(cat => {
+    const procs = PROCEDURES.filter(p => p.category === cat);
+    const catTotal = procs.reduce((s, p) => s + (counts[activeDay][p.name] || 0) * p.rvu, 0);
+    const color = CAT_COLORS[cat];
+
+    html += `<div class="cat-section">
+      <div class="cat-header" style="border-bottom:1px solid ${color}33; color:${color}">
+        <span>${cat.toUpperCase()}</span>
+        ${catTotal > 0 ? `<span>${catTotal.toFixed(2)} RVU</span>` : ""}
+      </div>`;
+
+    procs.forEach(p => {
+      const cnt = counts[activeDay][p.name] || 0;
+      const tot = cnt * p.rvu;
+      html += `<div class="proc-row ${cnt > 0 ? 'has-count' : ''}">
+        <div style="flex:1">
+          <span class="proc-name ${cnt > 0 ? 'active' : ''}">${p.name}</span>
+          <span class="proc-rvu-each">${p.rvu} ea</span>
+        </div>
+        <div class="proc-controls">
+          ${cnt > 0 ? `<span class="proc-total" style="color:${color}">${tot.toFixed(2)} RVU</span>` : ""}
+          <div class="spin-wrap">
+            <button class="spin-btn" onclick="updateCount('${p.name}', -1)">−</button>
+            <input class="count-input ${cnt > 0 ? 'has-val' : ''}" type="number"
+              value="${cnt}" min="0"
+              onchange="setCountVal('${p.name}', this.value)"
+              oninput="setCountVal('${p.name}', this.value)">
+            <button class="spin-btn plus" onclick="updateCount('${p.name}', 1)">+</button>
+          </div>
+        </div>
+      </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  html += `<button id="reset-btn" onclick="resetWeek()">↺ Reset This Week</button>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function renderWeekly() {
+  const total = weekRVU();
+  const dayRVUs = DAYS.map(d => ({ day: d, rvu: dayRVU(d) }));
+  const maxRVU = Math.max(...dayRVUs.map(d => d.rvu), 0.01);
+
+  let html = `<div id="week-hero">
+    <div id="week-hero-label">WEEK TOTAL</div>
+    <div id="week-hero-rvu">${total.toFixed(2)}</div>
+    <div id="week-hero-sub">Relative Value Units</div>
+  </div>`;
+
+  html += `<div id="day-bars"><div class="section-label">DAILY BREAKDOWN</div>`;
+  dayRVUs.forEach(({ day, rvu }) => {
+    const pct = (rvu / maxRVU) * 100;
+    html += `<div class="day-bar-row">
+      <div class="day-bar-label">${day.slice(0,3).toUpperCase()}</div>
+      <div class="day-bar-track"><div class="day-bar-fill" style="width:${pct}%"></div></div>
+      <div class="day-bar-val ${rvu > 0 ? 'has-data' : ''}">${rvu > 0 ? rvu.toFixed(2) : "—"}</div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  const breakdown = PROCEDURES.map(p => ({
+    ...p,
+    total: DAYS.reduce((s, d) => s + (counts[d][p.name] || 0), 0),
+    totalRVU: DAYS.reduce((s, d) => s + (counts[d][p.name] || 0) * p.rvu, 0),
+  })).filter(p => p.total > 0).sort((a, b) => b.totalRVU - a.totalRVU);
+
+  html += `<div class="section-label">PROCEDURE SUMMARY</div>`;
+  if (breakdown.length === 0) {
+    html += `<div id="empty-msg">No procedures entered yet this week.</div>`;
+  } else {
+    breakdown.forEach(p => {
+      html += `<div class="week-proc-row">
+        <div>
+          <span class="week-proc-name">${p.name}</span>
+          <span class="week-proc-count">×${p.total}</span>
+        </div>
+        <div style="text-align:right">
+          <div class="week-proc-rvu" style="color:${CAT_COLORS[p.category]}">${p.totalRVU.toFixed(2)}</div>
+          <div class="week-proc-unit">RVU</div>
+        </div>
+      </div>`;
+    });
+  }
+
+  html += `<button id="reset-btn" onclick="resetWeek()">↺ Reset This Week</button>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+// --- Actions ---
+function selectDay(day) {
+  activeDay = day;
+  render();
+}
+
+function updateCount(procName, delta) {
+  counts[activeDay][procName] = Math.max(0, (counts[activeDay][procName] || 0) + delta);
+  saveCounts();
+  render();
+}
+
+function setCountVal(procName, val) {
+  const n = parseInt(val) || 0;
+  counts[activeDay][procName] = Math.max(0, n);
+  saveCounts();
+  render();
+}
+
+function resetWeek() {
+  if (confirm("Reset all data for this week? This cannot be undone.")) {
+    counts = emptyWeek();
+    saveCounts();
+    render();
+  }
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
